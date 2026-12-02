@@ -56,6 +56,8 @@ jobs:
         run: python3 tests/test_instagram.py
       - name: Upright films go to the Bittu Ki Riya Facebook Page only
         run: python3 tests/test_facebook.py
+      - name: A broken posting key opens an issue, and a fixed one closes it
+        run: python3 tests/test_keys_alarm.py
       - name: Hindi narration stays clear (with espeak, as the voice uses it)
         env:
           REQUIRE_ESPEAK: '1'

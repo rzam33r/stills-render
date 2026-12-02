@@ -1,0 +1,85 @@
+name: Check all posting keys every day
+
+# Every day this signs in to YouTube, Instagram and the Facebook Page with
+# the keys in this repository's secrets, exactly like the three "Check the
+# ... key" buttons, and posts nothing.
+#
+# If any key fails, it opens an issue in this repository ("A posting key
+# stopped working") with each service's own reason and what to do; GitHub
+# emails the repository's owner about new issues. When every key works
+# again, it closes that issue. This is the alarm: GitHub's own emails about
+# failed scheduled runs go to whoever last edited the schedule, which may
+# not be Roshan, so they cannot be relied on.
+#
+# A key that is not set up yet (its secret is empty) is skipped, not failed.
+
+on:
+  schedule:
+    - cron: '23 5 * * *'   # 09:23 in Dubai
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: keys-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: YouTube
+        id: youtube
+        continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: UCBJBFuwimmZdoB5DXbRT7kg
+        run: |
+          mkdir -p report
+          if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
+            echo "not set up" > report/youtube.txt; exit 0
+          fi
+          set -o pipefail
+          python3 engine/youtube.py check 2>&1 | grep -v '^::' | tee report/youtube.txt
+      - name: Instagram
+        id: instagram
+        continue-on-error: true
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          INSTAGRAM_ACCOUNT: ${{ secrets.INSTAGRAM_ACCOUNT }}
+          INSTAGRAM_USER_ID: '17841436806102076'   # @bittu.ki.riya's number at Meta
+        run: |
+          mkdir -p report
+          if [ -z "$INSTAGRAM_TOKEN" ]; then
+            echo "not set up" > report/instagram.txt; exit 0
+          fi
+          set -o pipefail
+          python3 engine/instagram.py check 2>&1 | grep -v '^::' | tee report/instagram.txt
+      - name: Facebook Page
+        id: facebook
+        continue-on-error: true
+        env:
+          FACEBOOK_TOKEN: ${{ secrets.FACEBOOK_TOKEN }}
+          FACEBOOK_PAGE_ID: '1387622147775717'   # the Bittu Ki Riya Page (its API number)
+        run: |
+          mkdir -p report
+          if [ -z "$FACEBOOK_TOKEN" ]; then
+            echo "not set up" > report/facebook.txt; exit 0
+          fi
+          set -o pipefail
+          python3 engine/facebook.py check 2>&1 | grep -v '^::' | tee report/facebook.txt
+      - name: Open, update or close the alarm issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          YOUTUBE: ${{ steps.youtube.outcome }}
+          INSTAGRAM: ${{ steps.instagram.outcome }}
+          FACEBOOK: ${{ steps.facebook.outcome }}
+        run: python3 tools/keys_alarm.py

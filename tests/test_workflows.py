@@ -116,6 +116,16 @@ say(len(fb_key) == 1 and 'facebook.py post' in str(fb_key[0].get('run', ''))
     'only the Facebook post step sees the Facebook key, and it posts to the Bittu Ki Riya Page only')
 say('inputs.deliver' in str(fb.get('if', '')) and 'inputs.facebook' in str(fb.get('if', ''))
     and 'deliver' in (fb.get('needs') or []), 'a film goes to Facebook only when it is delivered, after the Drive copy')
+health = flows.get('keys-health.yml') or {}
+health_text = texts.get('keys-health.yml', '')
+h_steps = (health.get('jobs', {}).get('check') or {}).get('steps') or []
+h_checks = [st for st in h_steps if st.get('continue-on-error') is True]
+say('schedule' in (health.get(True) or health.get('on') or {})
+    and (health.get('permissions') or {}).get('issues') == 'write'
+    and [st.get('id') for st in h_checks] == ['youtube', 'instagram', 'facebook']
+    and all(f'engine/{n}.py check' in str(st.get('run')) for n, st in zip(('youtube', 'instagram', 'facebook'), h_checks))
+    and 'tools/keys_alarm.py' in health_text and "'1387622147775717'" in health_text and "'17841436806102076'" in health_text,
+    'every day all three posting keys are checked, and a failure opens an issue instead of passing quietly')
 renew = flows.get('instagram-token.yml') or {}
 renew_text = texts.get('instagram-token.yml', '')
 say('schedule' in (renew.get(True) or renew.get('on') or {}) and 'gh secret set INSTAGRAM_TOKEN' in renew_text

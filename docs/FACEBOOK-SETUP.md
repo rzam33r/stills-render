@@ -70,6 +70,17 @@ business portfolio **Bittu Ki Riya**, with the Page (Content) and the app
 
 ## Later
 
+- **The daily alarm:** every morning GitHub signs in with every posting key
+  (keys-health.yml, posts nothing). If one fails, it opens the issue "A
+  posting key stopped working" in this repository, and GitHub emails you;
+  it closes the issue when the key works again.
+- **"API access blocked" (Meta code 200/5258005):** Meta has blocked the
+  app itself, not the key, so a new key will not help. Open
+  https://developers.facebook.com/apps/4608930766022073/dashboard/ and
+  read the Dashboard, **Alert Inbox** and **Required actions**: they say
+  why. Do what Meta asks there (often: answer a review or data-use
+  request, verify the business, or appeal), then run the key check again.
+
 - **Every upright film:** the GitHub run's summary shows the Facebook link
   and whether it went up as a Reel or a video, or "NOT POSTED" and what to
   do. To remove it, delete it on the Page.

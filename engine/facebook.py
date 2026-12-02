@@ -128,6 +128,10 @@ def _explain(what, body):
         return f'{what} was refused, with no reason given'
     code, sub = err.get('code'), err.get('error_subcode')
     msg = youtube.clean(err.get('error_user_msg') or err.get('message') or '')[:300]
+    if code == 200 and sub == 5258005:
+        return (f'{what}: Meta has blocked this app\'s API access ("API access blocked"). A new key will not help. '
+                f'Open developers.facebook.com, app "Bittu Ki Riya uploader": Dashboard, Alert Inbox and '
+                f'Required actions say why; do what Meta asks there ({SETUP}, "Later").')
     if code == 190:
         return (f'{what}: the Facebook key no longer works (it was withdrawn or replaced). Make a new one: '
                 f'{SETUP}, steps 3 and 4.')

@@ -81,6 +81,7 @@ class Fake:
     upload = {}
     finish = {}
     video_form = b''
+    blocked = False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -109,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, q, _ = self.args()
         tok = q.get('access_token')
+        if Fake.blocked:
+            return self.reply(400, {'error': {'code': 200, 'error_subcode': 5258005, 'message': 'API access blocked.'}})
         if path == f'/v26.0/{Fake.page}' and q.get('fields') == 'id,name,access_token':
             if tok != Fake.key:
                 return self.dead()
@@ -224,6 +227,12 @@ Fake.reach = 'direct'
 os.environ['FACEBOOK_TOKEN'] = 'EA-dead-key'
 code, said = run('check')
 say(code == 1 and 'no longer works' in said, 'a dead key says how to make a new one')
+Fake.blocked = True
+os.environ['FACEBOOK_TOKEN'] = Fake.key
+code, said = run('check')
+say(code == 1 and 'blocked this app' in said and 'A new key will not help' in said and '5258005' in said,
+    'an app Meta has blocked says so, with Meta\'s own words, and that a new key will not help')
+Fake.blocked = False
 os.environ['FACEBOOK_TOKEN'] = Fake.key
 os.environ.pop('FACEBOOK_PAGE_ID')
 code, said = run('post', str(work / 'plan.json'), str(film), '--record', str(record), '--run', '10')

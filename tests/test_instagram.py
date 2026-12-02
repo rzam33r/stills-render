@@ -92,6 +92,7 @@ class Fake:
     order = []
     polls = 0
     published = None
+    blocked = False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -129,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {'access_token': Fake.new_token, 'token_type': 'bearer', 'expires_in': 5183944})
         if q.get('access_token') != Fake.token:
             return self.reply(400, {'error': {'code': 190, 'message': 'Error validating access token.'}})
+        if Fake.blocked:
+            return self.reply(400, {'error': {'code': 200, 'error_subcode': 5258005, 'message': 'API access blocked.'}})
         if path == '/v26.0/me':
             Fake.order.append('me')
             if Fake.token.startswith('EA'):     # a Facebook-kind key's "me" is a system user
@@ -258,6 +261,15 @@ Fake.expires = 0
 os.environ['INSTAGRAM_TOKEN'] = 'EA-dead-token'
 code, said = run('check')
 say(code == 1 and 'no longer works' in said and 'EA-dead-token' not in said, 'a dead Facebook-kind key says how to make a new one')
+code, said = run('refresh', '--out', str(out_file))
+say(code == 1 and 'nothing to renew' not in said and 'no longer works' in said,
+    'the weekly job never says "nothing to renew" about a dead key')
+os.environ['INSTAGRAM_TOKEN'] = Fake.token = 'EA-blocked-token'
+Fake.blocked = True
+code, said = run('check')
+say(code == 1 and 'blocked this app' in said and 'A new key will not help' in said and 'API access blocked.' in said
+    and '5258005' in said, 'an app Meta has blocked says so, with Meta\'s own words, and that a new key will not help')
+Fake.blocked = False
 server.shutdown()
 
 test_server = os.environ.pop('INSTAGRAM_TEST_SERVER')
