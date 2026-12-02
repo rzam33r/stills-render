@@ -110,6 +110,18 @@ def post_form(path, token, **fields):
 
 
 def explain(what, body):
+    """Our sentence, then Meta's own code and words: a guessed reason alone once hid
+    the real one. Meta's message never holds the key."""
+    said = _explain(what, body)
+    err = body.get('error') if isinstance(body, dict) else None
+    if isinstance(err, dict) and ' says: ' not in said:
+        code, sub = err.get('code'), err.get('error_subcode')
+        msg = youtube.clean(err.get('error_user_msg') or err.get('message') or '')[:300]
+        said += f' (Facebook says, code {code}{"/" + str(sub) if sub else ""}: {msg or "nothing"})'
+    return said
+
+
+def _explain(what, body):
     """A plain sentence for Facebook's refusal. Its message never holds a key."""
     err = body.get('error') if isinstance(body, dict) else None
     if not isinstance(err, dict):
